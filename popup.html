@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BetterYouTube settings</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="settings.js"></script>
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <header>
+    <img src="icons/icon48.png" width="32" height="32" alt="">
+    <h1>BetterYouTube</h1>
+    <button id="showInfo" aria-label="Community services and privacy" title="Community services and privacy">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2"/>
+      </svg>
+    </button>
+    <button id="back" hidden aria-label="Back to settings" title="Back to settings">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+  <main>
+    <fieldset id="settings" disabled aria-label="Settings">
+      <section>
+        <h2>Layout &amp; sharing</h2>
+        <label>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16M4 11h16M8 16l4 4 4-4"/></svg>
+          <span>
+            <span id="expandLabel">Expand subscriptions</span>
+            <small id="expandHint">When the sidebar has room</small>
+          </span>
+          <input type="checkbox" role="switch" id="expandSubscriptions" aria-labelledby="expandLabel" aria-describedby="expandHint">
+        </label>
+        <label>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 3l18 18M8.8 5.2l5-2.5a4 4 0 0 1 3.8 7l-1.5.9 1.6.8q2.6 1.7 2.1 4.3M5 7.8q-2 3.6 2.9 5.6l-1.7 1a4 4 0 0 0 4 7l5.6-3.1"/>
+          </svg>
+          <span>
+            <span id="shortsLabel">Hide Shorts</span>
+            <small id="shortsHint">Direct links still play</small>
+          </span>
+          <input type="checkbox" role="switch" id="hideShorts" aria-labelledby="shortsLabel" aria-describedby="shortsHint">
+        </label>
+        <label>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M7.5 6h9c2.4 0 3.5 1.5 4 4l1.4 7a2.6 2.6 0 0 1-4.4 2.3L14.2 16H9.8l-3.3 3.3A2.6 2.6 0 0 1 2.1 17l1.4-7c.5-2.5 1.6-4 4-4Z"/>
+            <path d="M6 11h4m-2-2v4m7-1h.1m2.4-2h.1"/>
+          </svg>
+          <span>
+            <span id="playablesLabel">Hide Playables</span>
+            <small id="playablesHint">Remove game shelves and cards</small>
+          </span>
+          <input type="checkbox" role="switch" id="hidePlayables" aria-labelledby="playablesLabel" aria-describedby="playablesHint">
+        </label>
+        <label>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="4" width="7" height="6" rx="1"/>
+            <rect x="3" y="14" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/>
+          </svg>
+          <span>
+            <span id="gridLabel">Max videos per row</span>
+            <small id="gridHint">Fewer on narrow screens</small>
+          </span>
+          <select id="maxColumns" aria-labelledby="gridLabel" aria-describedby="gridHint">
+            <option value="0">Auto</option>
+            <option>3</option><option>4</option><option>5</option><option>6</option><option>7</option>
+            <option>8</option><option>9</option><option>10</option><option>11</option><option>12</option>
+          </select>
+        </label>
+        <label>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M10 13a5 5 0 0 0 7.2.3l3-3a5 5 0 0 0-7.1-7.1L11 5.3M14 11a5 5 0 0 0-7.2-.3l-3 3a5 5 0 0 0 7.1 7.1L13 18.7"/>
+          </svg>
+          <span>
+            <span id="linksLabel">Clean sharing links</span>
+            <small id="linksHint">Keep timestamps and playlists</small>
+          </span>
+          <input type="checkbox" role="switch" id="cleanLinks" aria-labelledby="linksLabel" aria-describedby="linksHint">
+        </label>
+      </section>
+      <section>
+        <h2>Community</h2>
+        <label>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg>
+          <span>
+            <span id="sponsorLabel">SponsorBlock</span>
+            <small id="sponsorHint">Skip sponsored segments</small>
+          </span>
+          <input type="checkbox" role="switch" id="sponsorBlock" aria-labelledby="sponsorLabel" aria-describedby="sponsorHint">
+        </label>
+        <label>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M17 4H7a2.5 2.5 0 0 0-2.5 2l-1.4 6a2 2 0 0 0 2 2.5h5.5L10 19a2 2 0 0 0 3.5 1.6l3.5-6.1M17 4h4v10.5h-4z"/>
+          </svg>
+          <span>
+            <span id="dislikesLabel">Return Dislikes</span>
+            <small id="dislikesHint">Show estimated dislike counts</small>
+          </span>
+          <input type="checkbox" role="switch" id="returnDislikes" aria-labelledby="dislikesLabel" aria-describedby="dislikesHint">
+        </label>
+      </section>
+    </fieldset>
+    <section id="details" hidden aria-labelledby="detailsTitle">
+      <h2 id="detailsTitle" tabindex="-1">Community services</h2>
+      <article data-service="sponsorBlock">
+        <h3><a href="https://sponsor.ajay.app/" target="_blank" rel="noreferrer">SponsorBlock</a></h3>
+        <p>To skip sponsors, BetterYouTube sends the first four characters of the video ID’s hash to
+          <strong>sponsor.ajay.app</strong>. Your browser matches the full ID locally.</p>
+        <small>SponsorBlock data under
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a>
+        </small>
+      </article>
+      <article data-service="returnDislikes">
+        <h3><a href="https://returnyoutubedislike.com/" target="_blank" rel="noreferrer">Return YouTube Dislike</a></h3>
+        <p>To show estimated dislikes, BetterYouTube sends the full video ID to
+          <strong>returnyoutubedislikeapi.com</strong>. This identifies the video you’re watching.</p>
+        <small><a href="https://returnyoutubedislike.com/docs/usage-rights" target="_blank" rel="noreferrer">Data usage terms</a></small>
+      </article>
+      <p>Each service you enable sees your IP address. BetterYouTube sends no votes or skip reports. Turn a service off to stop requests.</p>
+      <div id="actions" hidden>
+        <button id="cancelService">Cancel</button>
+        <button id="enableService">Turn on</button>
+      </div>
+    </section>
+    <p id="status" role="alert"></p>
+  </main>
+</body>
+</html>

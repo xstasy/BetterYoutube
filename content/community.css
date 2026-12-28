@@ -1,0 +1,50 @@
+#movie_player #byt-sponsor-notice {
+  position: absolute;
+  inset-inline-start: 16px;
+  bottom: 78px;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 6px 16px;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+  background: rgb(24 24 27 / 96%);
+  color: #fff;
+  font: 500 14px/1.4 Roboto, Arial, sans-serif;
+  cursor: default;
+}
+
+#movie_player:is(.ad-showing, .ad-interrupting) #byt-sponsor-notice {
+  display: none;
+}
+
+#movie_player #byt-sponsor-notice button {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 7px 10px;
+  font: inherit;
+  color: #82caff;
+  cursor: pointer;
+}
+
+#movie_player #byt-sponsor-notice button:hover {
+  background: #ffffff1f;
+}
+
+#movie_player #byt-sponsor-notice button:focus-visible {
+  outline: 2px solid currentColor;
+}
+
+/* Leave YouTube's original button, icon, click handling, and colors in place. */
+button:has(> #byt-dislikes) {
+  width: auto !important;
+  padding-inline: 10px 14px !important;
+}
+
+#byt-dislikes {
+  margin-inline-start: 6px;
+  white-space: nowrap;
+  font: 500 14px/1 Roboto, Arial, sans-serif;
+}

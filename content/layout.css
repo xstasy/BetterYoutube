@@ -1,0 +1,118 @@
+/* Hide discovery surfaces, leaving the Shorts player and its controls intact. */
+html[data-byt-hide-shorts] :is(
+  [data-byt-shorts-filter],
+  yt-tab-shape[tab-title="Shorts" i],
+  [role="tab"]:is([tab-title="Shorts" i], [aria-label="Shorts" i]),
+  :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer):is(
+    [aria-label="Shorts" i], :has(a[title="Shorts" i], a[href="/shorts"], a[href^="/shorts/"], a[href^="/shorts?"])
+  ),
+  :is(yt-tab-shape, tp-yt-paper-tab, yt-chip-cloud-chip-renderer):has(a[href$="/shorts"]),
+  ytd-reel-shelf-renderer,
+  ytd-rich-shelf-renderer[is-shorts],
+  ytd-rich-grid-renderer[is-shorts-grid],
+  ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts], ytd-reel-shelf-renderer)
+):not(ytd-shorts *, ytd-reel-video-renderer *) {
+  display: none !important;
+}
+
+/* Keep mixed shelves. Their individual Short cards are handled below. */
+html[data-byt-hide-shorts]
+  :is(ytd-rich-grid-group, grid-shelf-view-model, ytd-shelf-renderer, ytd-rich-section-renderer):has(
+    ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, a[href^="/shorts/"]
+  ):not(:has(a[href^="/watch"], a[href^="/playlist"], a[href^="/live/"]), ytd-shorts *, ytd-reel-video-renderer *) {
+  display: none !important;
+}
+
+html[data-byt-hide-shorts] :is(
+  ytm-shorts-lockup-view-model,
+  ytm-shorts-lockup-view-model-v2,
+  ytd-reel-item-renderer,
+  ytd-rich-item-renderer[is-shorts-grid],
+  :is(
+    ytd-rich-item-renderer, ytd-rich-grid-media, ytd-video-renderer,
+    ytd-compact-video-renderer, ytd-grid-video-renderer, yt-lockup-view-model,
+    ytd-playlist-video-renderer, ytd-playlist-panel-video-renderer, ytd-notification-renderer
+  ):has(
+    ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2,
+    [overlay-style="SHORTS"], badge-shape[aria-label="Shorts" i],
+    a:is([href^="/shorts/"], [href^="https://www.youtube.com/shorts/"], [href^="https://youtube.com/shorts/"]):not(
+      #description *, #description-text *, .metadata-snippet-text-wrapper *
+    )
+  )
+):not(ytd-shorts *, ytd-reel-video-renderer *) {
+  display: none !important;
+}
+
+/* Playables has its own route and card types. Gaming videos use /watch
+   and the Gaming directory uses ytd-game-card-renderer. Keep both. */
+html[data-byt-hide-playables] :is(
+  [data-byt-playables-filter],
+  :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer, yt-chip-cloud-chip-renderer, yt-tab-shape):has(
+    a[href="/playables"], a[href^="/playables/"], a[href^="/playables?"], a[title="Playables" i]
+  )
+) {
+  display: none !important;
+}
+
+/* Remove the entire promotion, including its header and Show more row.
+   In mixed shelves only hide game cards. Direct game links still work. */
+html[data-byt-hide-playables]:not([data-byt-playables-page]) :is(
+  mini-game-card-view-model, ytd-mini-game-card-view-model,
+  ytd-rich-item-renderer[is-mini-game-card-shelf],
+  :is(
+    ytd-rich-section-renderer, ytd-rich-shelf-renderer, ytd-shelf-renderer,
+    ytd-horizontal-card-list-renderer, grid-shelf-view-model, ytd-rich-grid-group,
+    ytd-rich-item-renderer, ytd-video-renderer, yt-lockup-view-model
+  ):has(
+    [is-mini-game-card-shelf], mini-game-card-view-model, ytd-mini-game-card-view-model,
+    a[href="/playables"], a[href^="/playables/"], a[href^="/playables?"],
+    a[href^="https://www.youtube.com/playables/"]
+  ):not(:has(a[href^="/watch"], a[href^="/live/"], a[href^="/playlist"], a[href^="/shorts/"]))
+) {
+  display: none !important;
+}
+
+/* The native channel results are capped at about 1,300 px even on a 4K
+   screen. Widen just the results when the adaptive grid is active. */
+ytd-two-column-browse-results-renderer[page-subtype="channels"]:has(> #primary > ytd-rich-grid-renderer[data-byt-grid]) {
+  width: 100% !important;
+  max-width: none !important;
+}
+
+/* Only the outer video grid is changed. Keep horizontal shelves independent. */
+ytd-rich-grid-renderer[data-byt-grid] {
+  --ytd-rich-grid-items-per-row: var(--byt-columns) !important;
+}
+
+ytd-rich-grid-renderer[data-byt-grid] > #contents {
+  display: grid !important;
+  grid-template-columns: repeat(var(--byt-columns), minmax(0, 1fr)) !important;
+  column-gap: 16px !important;
+  align-items: start !important;
+  max-width: none !important;
+  margin-inline: auto !important;
+  width: calc(100% - 48px) !important;
+  box-sizing: border-box !important;
+}
+
+/* Older grids group cards in rows of YouTube's own preferred length.
+   Flatten those rows so hidden Shorts don't leave empty spaces. */
+ytd-rich-grid-renderer[data-byt-grid] > #contents > :is(ytd-rich-grid-row, ytd-rich-grid-row-renderer):not([hidden]),
+ytd-rich-grid-renderer[data-byt-grid] > #contents > :is(ytd-rich-grid-row, ytd-rich-grid-row-renderer) > #contents {
+  display: contents !important;
+}
+
+:is(
+  ytd-rich-grid-renderer[data-byt-grid] > #contents,
+  ytd-rich-grid-renderer[data-byt-grid] > #contents > :is(ytd-rich-grid-row, ytd-rich-grid-row-renderer),
+  ytd-rich-grid-renderer[data-byt-grid] > #contents > :is(ytd-rich-grid-row, ytd-rich-grid-row-renderer) > #contents
+) > ytd-rich-item-renderer {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin-inline: 0 !important;
+}
+
+ytd-rich-grid-renderer[data-byt-grid] > #contents > :not(ytd-rich-item-renderer) {
+  grid-column: 1 / -1 !important;
+}
