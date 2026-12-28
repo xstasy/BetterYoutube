@@ -1,11 +1,30 @@
 globalThis.BYT.layout = (() => {
   let settings;
   const gridSelector = "ytd-rich-grid-renderer";
+  const videoSelector = "#movie_player video.html5-main-video";
   const filterSelector = [
     "yt-chip-cloud-chip-renderer", "chip-shape:not(yt-chip-cloud-chip-renderer *)",
     "ytd-search-filter-renderer", "yt-tab-shape", "tp-yt-paper-tab"
   ].join(", ");
-  const targets = [gridSelector, filterSelector, "ytd-guide-renderer"].join(", ");
+  const targets = [gridSelector, filterSelector, videoSelector, "ytd-guide-renderer"].join(", ");
+
+  // Match the theatre wrapper to the actual picture. YouTube can move an
+  // already playing video into the page or change its dimensions in place.
+  function syncVideoRatio(video) {
+    const watch = video.closest("ytd-watch-flexy, ytd-watch-grid");
+    if (!watch) return;
+    if (video.videoWidth && video.videoHeight) {
+      watch.style.setProperty("--byt-video-ratio", video.videoWidth + " / " + video.videoHeight);
+    } else {
+      watch.style.removeProperty("--byt-video-ratio");
+    }
+  }
+
+  function videoChanged({ target }) {
+    if (target instanceof HTMLVideoElement && target.matches(videoSelector)) syncVideoRatio(target);
+  }
+  document.addEventListener("resize", videoChanged, true);
+  document.addEventListener("emptied", videoChanged, true);
 
   // Size for the space the grid actually gets, including sidebar changes.
   const minThumbnail = 220;
@@ -156,12 +175,13 @@ globalThis.BYT.layout = (() => {
 
   function added(element) {
     if (element.matches(gridSelector)) configureGrid(element);
+    else if (element.matches(videoSelector)) syncVideoRatio(element);
     else if (element.matches("ytd-guide-renderer")) bindGuide(element);
     else if (settings.hideShorts || settings.hidePlayables) markFilter(element);
   }
 
   // Most feed mutations are cards handled entirely in CSS. Inspect only new
-  // branches for whole grids, filters and guide replacements.
+  // branches for whole grids, players, filters and guide replacements.
   const additions = new MutationObserver(records => {
     if (guide && !guide.isConnected) bindGuide(null);
     for (const { target, addedNodes } of records) {
@@ -184,6 +204,7 @@ globalThis.BYT.layout = (() => {
     document.documentElement.toggleAttribute("data-byt-playables-page", /^\/playables(?:\/|$)/.test(location.pathname));
     gridSizes.disconnect();
     document.querySelectorAll(gridSelector).forEach(configureGrid);
+    document.querySelectorAll(videoSelector).forEach(syncVideoRatio);
     if (settings.hideShorts || settings.hidePlayables) document.querySelectorAll(filterSelector).forEach(markFilter);
     bindGuide(document.querySelector("ytd-guide-renderer"));
     additions.observe(document.documentElement, { childList: true, subtree: true });

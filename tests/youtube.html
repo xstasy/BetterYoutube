@@ -18,16 +18,23 @@
     --ytd-watch-flexy-width-ratio: 16;
     --ytd-watch-flexy-height-ratio: 9;
   }
-  #movie_player { position: relative; width: 400px; height: 170px }
+  #movie_player { position: relative; width: 400px; height: 170px; overflow: hidden }
+  .html5-video-container { position: relative }
+  .html5-main-video {
+    position: absolute; width: 302px; height: 170px; left: 49px; top: 0;
+    aspect-ratio: var(--ytd-watch-flexy-width-ratio) / var(--ytd-watch-flexy-height-ratio);
+  }
   /* YouTube normally reserves room below the player for the video details. */
   ytd-watch-flexy[theater] #full-bleed-container {
     height: calc(100vw * var(--ytd-watch-flexy-height-ratio) / var(--ytd-watch-flexy-width-ratio));
     min-height: 480px;
+  }
+  ytd-watch-flexy[theater]:not([fullscreen]) :is(#full-bleed-container, #player-full-bleed-container) {
     max-height: calc(100vh - 169px);
   }
   ytd-watch-flexy[theater] :is(#player-full-bleed-container, #movie_player) { width: 100%; height: 100% }
   ytd-watch-flexy[fullscreen] #full-bleed-container { height: 100vh; max-height: none }
-  .ytp-size-button { position: absolute; top: 10px; right: 10px }
+  .ytp-size-button { position: absolute; bottom: 10px; right: 10px }
   #share-url { width: 480px }
 </style>
 <div id="guide-content">
@@ -79,7 +86,7 @@
   <div id="full-bleed-container">
     <div id="player-full-bleed-container">
       <div id="movie_player">
-        <video class="html5-main-video"></video>
+        <div class="html5-video-container"><video class="html5-main-video"></video></div>
         <button class="ytp-size-button">Theatre mode</button>
       </div>
     </div>
@@ -88,9 +95,16 @@
 </ytd-watch-flexy>
 <script>
   if (location.pathname === "/watch") document.body.classList.add("watch");
-  document.querySelector(".ytp-size-button").onclick = () => {
-    document.querySelector("ytd-watch-flexy").toggleAttribute("theater");
+  const sizeButton = document.querySelector(".ytp-size-button");
+  sizeButton.onclick = () => {
+    const theatre = document.querySelector("ytd-watch-flexy").toggleAttribute("theater");
+    // YouTube can leave a smaller, centered picture even after the player expands.
+    document.querySelector("video").style.cssText = theatre
+      ? "width: 1128px; height: 634px; left: 286px; top: 0px" : "";
   };
+  document.addEventListener("keydown", event => {
+    if (event.key === "t") sizeButton.click();
+  });
 
   const more = document.getElementById("expander-item");
   const less = document.getElementById("collapser-item");

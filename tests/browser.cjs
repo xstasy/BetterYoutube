@@ -20,27 +20,46 @@ async function checkTheatre(page, popup, shorts) {
   await page.goto(youtube + "/watch?v=abcdefghijk");
   await page.waitForSelector("html[data-byt-hide-shorts]");
   assert.equal(await page.locator(theatre).count(), 0);
+  const regularVideo = await page.locator("video").boundingBox();
 
   // Manual theatre gets the same sizing, even with automatic entry off.
   await page.click(".ytp-size-button");
-  for (const [width, height, ratio] of [[1280, 640, 9/16], [1280, 420, 9/16], [1280, 920, 9/16], [960, 920, 3/4]]) {
+  for (const [width, height, ratio] of [[960, 920, 3/4], [640, 420, 9/16], [1700, 1190, 9/16], [1700, 690, 9/16]]) {
     await page.locator(theatre).evaluate((el, ratio) => {
       el.style.setProperty("--ytd-watch-flexy-height-ratio", ratio);
       el.style.setProperty("--ytd-watch-flexy-width-ratio", 1);
     }, ratio);
     await page.setViewportSize({ width, height });
     await page.waitForFunction(ratio => {
+      const root = document.documentElement;
+      const video = document.querySelector("video").getBoundingClientRect();
       const player = document.querySelector("#movie_player").getBoundingClientRect();
       const details = document.querySelector("#above-the-fold").getBoundingClientRect();
-      const bottom = Math.min(innerHeight, 56 + innerWidth * ratio);
-      return player.top === 56 && Math.abs(player.bottom - bottom) < 1 &&
+      const bottom = 56 + root.clientWidth * ratio;
+      return root.scrollWidth === root.clientWidth && video.left === 0 && video.right === root.clientWidth &&
+        video.top === 56 && Math.abs(video.bottom - bottom) < 1 && Math.abs(player.bottom - bottom) < 1 &&
         details.height > 0 && Math.abs(details.top - bottom) < 1;
     }, ratio);
   }
+  assert(await page.evaluate(() => {
+    const controls = document.querySelector(".ytp-size-button");
+    if (controls.getBoundingClientRect().top < innerHeight) return false;
+    scrollTo(0, document.documentElement.scrollHeight);
+    const button = controls.getBoundingClientRect();
+    const details = document.querySelector("#above-the-fold").getBoundingClientRect();
+    // Chrome scrolls in whole CSS pixels even at fractional video heights.
+    const visible = scrollY > 0 && button.top > 0 && button.bottom <= details.top && details.bottom < innerHeight + 1;
+    scrollTo(0, 0);
+    return visible;
+  }), "Scroll to reach the controls and details below a tall picture");
+
   await page.locator(theatre).evaluate(el => el.setAttribute("fullscreen", ""));
-  await page.waitForFunction(() => document.querySelector("#movie_player").offsetHeight === innerHeight);
+  await page.waitForFunction(() => document.querySelector("#movie_player").offsetHeight === innerHeight &&
+    document.querySelector("video").offsetWidth === 1128 && document.querySelector("video").offsetLeft === 286);
   await page.locator(theatre).evaluate(el => el.removeAttribute("fullscreen"));
-  await page.click(".ytp-size-button");
+  await page.keyboard.press("t");
+  await page.waitForSelector(theatre, { state: "detached" });
+  assert.deepEqual(await page.locator("video").boundingBox(), regularVideo);
   await page.setViewportSize(original);
 
   await popup.click("#theatreMode");

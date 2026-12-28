@@ -117,10 +117,27 @@ ytd-rich-grid-renderer[data-byt-grid] > #contents > :not(ytd-rich-item-renderer)
   grid-column: 1 / -1 !important;
 }
 
-/* Keep YouTube's aspect-ratio height. Only remove the minimum and the
-   extra space reserved for the title and actions below the wide player. */
-:is(ytd-watch-flexy, ytd-watch-grid)[theater]:not([hidden], [fullscreen], :fullscreen)
-  :is(#full-bleed-container, #player-theater-container) {
+/* Theatre follows the width of the page, excluding its scrollbar. On a
+   short screen the controls and details scroll with the bottom of the video. */
+:is(ytd-watch-flexy, ytd-watch-grid):is([theater], [full-bleed-player]):not([hidden], [fullscreen], [miniplayer], :fullscreen)
+  :is(#full-bleed-container, #player-theater-container):not(:has(#movie_player:is(.ytp-fullscreen, .ytp-player-minimized, :fullscreen))) {
+  width: 100% !important;
+  height: auto !important;
   min-height: 0 !important;
-  max-height: calc(100dvh - var(--ytd-masthead-height-accounting-for-hidden, var(--ytd-watch-flexy-masthead-height, 56px))) !important;
+  max-height: none !important;
+  aspect-ratio: var(--byt-video-ratio, var(--ytd-watch-flexy-width-ratio, 16) / var(--ytd-watch-flexy-height-ratio, 9)) !important;
+
+  & #player-full-bleed-container {
+    height: 100% !important;
+    max-height: none !important;
+  }
+
+  /* YouTube also sets inline pixel sizes and offsets on the picture.
+     Its positioned parent can have zero height, so use intrinsic height. */
+  & #movie_player video.html5-main-video {
+    width: 100% !important;
+    height: auto !important;
+    inset: 0 auto auto 0 !important;
+    object-fit: contain !important;
+  }
 }
