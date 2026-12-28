@@ -17,13 +17,17 @@ function nextVideo(page) {
 async function checkTheatre(page, popup, shorts) {
   const theatre = "ytd-watch-flexy[theater]";
   const original = page.viewportSize();
+  await page.bringToFront();
   await page.goto(youtube + "/watch?v=abcdefghijk");
   await page.waitForSelector("html[data-byt-hide-shorts]");
   assert.equal(await page.locator(theatre).count(), 0);
   const regularVideo = await page.locator("video").boundingBox();
+  assert.equal(regularVideo.y, 56);
+  const headerVisible = () => getComputedStyle(document.querySelector("#masthead-container")).opacity === "1" &&
+    document.elementFromPoint(40, 10).id === "search";
 
   // Manual theatre gets the same sizing, even with automatic entry off.
-  await page.click(".ytp-size-button");
+  await page.keyboard.press("t");
   for (const [width, height, ratio] of [[960, 920, 3/4], [640, 420, 9/16], [1700, 1190, 9/16], [1700, 690, 9/16]]) {
     await page.locator(theatre).evaluate((el, ratio) => {
       el.style.setProperty("--ytd-watch-flexy-height-ratio", ratio);
@@ -35,12 +39,37 @@ async function checkTheatre(page, popup, shorts) {
       const video = document.querySelector("video").getBoundingClientRect();
       const player = document.querySelector("#movie_player").getBoundingClientRect();
       const details = document.querySelector("#above-the-fold").getBoundingClientRect();
-      const bottom = 56 + root.clientWidth * ratio;
+      const bottom = root.clientWidth * ratio;
       return root.scrollWidth === root.clientWidth && video.left === 0 && video.right === root.clientWidth &&
-        video.top === 56 && Math.abs(video.bottom - bottom) < 1 && Math.abs(player.bottom - bottom) < 1 &&
+        video.top === 0 && Math.abs(video.bottom - bottom) < 1 && Math.abs(player.bottom - bottom) < 1 &&
         details.height > 0 && Math.abs(details.top - bottom) < 1;
     }, ratio);
   }
+
+  // The overlay should never push the video down or steal clicks while hidden.
+  await page.mouse.move(300, 200);
+  await page.waitForFunction(headerVisible, null, { timeout: 750 });
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#masthead-container")).opacity === "0" &&
+    !!document.elementFromPoint(40, 10).closest("#movie_player"), null, { timeout: 3200 });
+  const picture = await page.locator("video").boundingBox();
+  await page.mouse.move(350, 210);
+  await page.waitForFunction(headerVisible, null, { timeout: 750 });
+  assert.deepEqual(await page.locator("video").boundingBox(), picture);
+  await page.click("#search");
+  await page.mouse.move(400, 220);
+  await page.waitForTimeout(2100); // Remain focused past the idle delay and fade.
+  assert(await page.evaluate(headerVisible), "Search stays usable while typing");
+  const menu = page.locator("#masthead-container button");
+  await menu.evaluate(button => button.setAttribute("aria-expanded", "true"));
+  await page.locator("#search").blur();
+  await page.waitForTimeout(300);
+  assert(await page.evaluate(headerVisible), "An open menu keeps the overlay visible");
+  await menu.evaluate(button => button.removeAttribute("aria-expanded"));
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#masthead-container")).opacity === "0");
+  await page.locator("#search").focus();
+  await page.waitForFunction(headerVisible);
+  await page.locator("#search").blur();
+
   assert(await page.evaluate(() => {
     const controls = document.querySelector(".ytp-size-button");
     if (controls.getBoundingClientRect().top < innerHeight) return false;
@@ -59,11 +88,13 @@ async function checkTheatre(page, popup, shorts) {
   await page.locator(theatre).evaluate(el => el.removeAttribute("fullscreen"));
   await page.keyboard.press("t");
   await page.waitForSelector(theatre, { state: "detached" });
+  await page.waitForFunction(headerVisible);
   assert.deepEqual(await page.locator("video").boundingBox(), regularVideo);
   await page.setViewportSize(original);
 
   await popup.click("#theatreMode");
   await page.waitForSelector(theatre);
+  await page.waitForFunction(() => document.querySelector("video").getBoundingClientRect().top === 0);
   await page.click(".ytp-size-button");
   await page.evaluate(() => document.dispatchEvent(new Event("yt-navigate-finish")));
   await popup.reload();
@@ -79,7 +110,7 @@ async function checkTheatre(page, popup, shorts) {
   await page.waitForSelector(theatre);
   await popup.click("#theatreMode");
   await page.waitForSelector(theatre, { state: "detached" });
-  console.log("✓ Theatre sizing, fullscreen, toggle, manual exit and next video");
+  console.log("✓ Theatre sizing, header overlay, fullscreen, toggle, manual exit and next video");
 }
 
 async function exercise(context) {

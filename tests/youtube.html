@@ -10,8 +10,12 @@
   ytd-rich-grid-renderer { width: 3100px; --ytd-rich-grid-items-per-row: 4 }
   ytd-rich-item-renderer { height: 30px }
   :root { --ytd-masthead-height-accounting-for-hidden: 56px }
-  body.watch > :not(#masthead-container, ytd-watch-flexy) { display: none }
-  #masthead-container { height: var(--ytd-masthead-height-accounting-for-hidden) }
+  body.watch > :not(#masthead-container, #page-manager), body:not(.watch) #masthead-container { display: none }
+  #masthead-container {
+    position: fixed; inset: 0 0 auto; z-index: 100;
+    height: var(--ytd-masthead-height-accounting-for-hidden);
+  }
+  #page-manager { display: block; margin-top: var(--ytd-masthead-height-accounting-for-hidden) }
   ytd-watch-flexy {
     display: block;
     --ytd-watch-flexy-masthead-height: var(--ytd-masthead-height-accounting-for-hidden);
@@ -81,7 +85,10 @@
 </ytd-shelf-renderer>
 <ytd-video-renderer id="regular"><a href="/watch?v=abcdefghijk">Regular result</a><div id="description-text"><a href="/shorts/abcdefghijk">Mention</a></div></ytd-video-renderer>
 <ytd-shorts><ytd-reel-video-renderer id="direct">Direct player</ytd-reel-video-renderer></ytd-shorts>
-<div id="masthead-container"></div>
+<div id="masthead-container">
+  <input id="search" type="search" aria-label="Search"><button>Search</button>
+</div>
+<ytd-page-manager id="page-manager">
 <ytd-watch-flexy video-id="abcdefghijk">
   <div id="full-bleed-container">
     <div id="player-full-bleed-container">
@@ -93,6 +100,7 @@
   </div>
   <div id="above-the-fold"><div id="actions"><dislike-button-view-model><button aria-label="Dislike">Dislike</button></dislike-button-view-model></div></div>
 </ytd-watch-flexy>
+</ytd-page-manager>
 <script>
   if (location.pathname === "/watch") document.body.classList.add("watch");
   const sizeButton = document.querySelector(".ytp-size-button");

@@ -2,6 +2,41 @@ BYT.theatre = (() => {
   let enabled = false;
   let appliedTo;
   let timer;
+  let idleTimer;
+  let headerVideo;
+  const root = document.documentElement;
+
+  function showHeader() {
+    root.removeAttribute("data-byt-header-idle");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      // Keep the normal navigation bar while reading below the player.
+      if (scrollY > 0) {
+        const player = document.querySelector(":is(ytd-watch-flexy, ytd-watch-grid):not([hidden]) #movie_player");
+        const header = document.getElementById("masthead-container");
+        if (!player || !header || player.getBoundingClientRect().bottom <= header.offsetHeight) return;
+      }
+      root.setAttribute("data-byt-header-idle", "");
+    }, 1600);
+  }
+
+  function updateHeader(id) {
+    if (id === headerVideo) return;
+    headerVideo = id;
+    root.toggleAttribute("data-byt-watch", !!id);
+    for (const type of ["pointermove", "pointerdown", "scroll"]) {
+      // Capture player events, but ignore scrolling inside widgets such as live chat.
+      const capture = type !== "scroll";
+      if (id) document.addEventListener(type, showHeader, { capture, passive: true });
+      else document.removeEventListener(type, showHeader, capture);
+    }
+    if (id) {
+      showHeader();
+    } else {
+      clearTimeout(idleTimer);
+      root.removeAttribute("data-byt-header-idle");
+    }
+  }
 
   function currentVideo() {
     return location.pathname === "/watch" ? new URLSearchParams(location.search).get("v") : null;
@@ -33,6 +68,7 @@ BYT.theatre = (() => {
   function update(next) {
     clearTimeout(timer);
     const id = currentVideo();
+    updateHeader(id);
     const changed = enabled !== next;
     enabled = next;
     // Apply once per video. T and YouTube's size button remain in charge

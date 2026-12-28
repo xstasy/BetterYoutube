@@ -141,3 +141,36 @@ ytd-rich-grid-renderer[data-byt-grid] > #contents > :not(ytd-rich-item-renderer)
     object-fit: contain !important;
   }
 }
+
+/* YouTube fixes the masthead to the viewport and reserves its height on
+   the page manager. Remove the gap for the entire theatre session. */
+html[data-byt-watch]:not(:fullscreen):has(
+  #page-manager > :is(ytd-watch-flexy, ytd-watch-grid):is([theater], [full-bleed-player]):not([hidden], [fullscreen], [miniplayer])
+) {
+  & #page-manager {
+    margin-top: 0 !important;
+  }
+
+  & :is(#masthead-container, #frosted-glass) {
+    opacity: 1 !important;
+    transition: opacity 110ms ease-out !important;
+  }
+
+  /* Leave the search field reachable by keyboard and keep menus usable. */
+  &[data-byt-header-idle]:not(:has(
+    #masthead-container:is(:hover, :focus-within),
+    #masthead-container [aria-expanded="true"],
+    #guide[opened],
+    ytd-popup-container tp-yt-iron-dropdown[aria-hidden="false"]
+  )) :is(#masthead-container, #frosted-glass) {
+    opacity: 0 !important;
+    transition-duration: 200ms !important;
+    pointer-events: none !important;
+
+    & * { pointer-events: none !important; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & :is(#masthead-container, #frosted-glass) { transition: none !important; }
+  }
+}
