@@ -147,30 +147,35 @@ ytd-rich-grid-renderer[data-byt-grid] > #contents > :not(ytd-rich-item-renderer)
 html[data-byt-watch]:not(:fullscreen):has(
   #page-manager > :is(ytd-watch-flexy, ytd-watch-grid):is([theater], [full-bleed-player]):not([hidden], [fullscreen], [miniplayer])
 ) {
+  /* Hide just the page scrollbar. The player can be taller than the window. */
+  scrollbar-width: none !important;
+  &::-webkit-scrollbar { display: none !important; }
+
   & #page-manager {
     margin-top: 0 !important;
   }
 
   & :is(#masthead-container, #frosted-glass) {
     opacity: 1 !important;
-    transition: opacity 110ms ease-out !important;
+    transition: opacity var(--byt-fade-in, 250ms cubic-bezier(0, 0, .2, 1)) !important;
   }
 
   /* Leave the search field reachable by keyboard and keep menus usable. */
-  &[data-byt-header-idle]:not(:has(
+  &[data-byt-over-player][data-byt-controls-hidden]:not(:has(
     #masthead-container:is(:hover, :focus-within),
     #masthead-container [aria-expanded="true"],
     #guide[opened],
     ytd-popup-container tp-yt-iron-dropdown[aria-hidden="false"]
   )) :is(#masthead-container, #frosted-glass) {
     opacity: 0 !important;
-    transition-duration: 200ms !important;
+    transition: opacity var(--byt-fade-out, 100ms cubic-bezier(.4, 0, 1, 1)) !important;
     pointer-events: none !important;
 
     & * { pointer-events: none !important; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    & :is(#masthead-container, #frosted-glass) { transition: none !important; }
+    --byt-fade-in: 0s !important;
+    --byt-fade-out: 0s !important;
   }
 }

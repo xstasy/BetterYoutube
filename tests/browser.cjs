@@ -23,6 +23,9 @@ async function checkTheatre(page, popup, shorts) {
   assert.equal(await page.locator(theatre).count(), 0);
   const regularVideo = await page.locator("video").boundingBox();
   assert.equal(regularVideo.y, 56);
+  const scrollbar = () => getComputedStyle(document.documentElement).scrollbarWidth;
+  const nativeScrollbar = await page.evaluate(scrollbar);
+  assert.notEqual(nativeScrollbar, "none");
   const headerVisible = () => getComputedStyle(document.querySelector("#masthead-container")).opacity === "1" &&
     document.elementFromPoint(40, 10).id === "search";
 
@@ -46,29 +49,55 @@ async function checkTheatre(page, popup, shorts) {
     }, ratio);
   }
 
-  // The overlay should never push the video down or steal clicks while hidden.
+  assert.equal(await page.evaluate(scrollbar), "none");
+  assert(await page.evaluate(() => [document.documentElement, document.body].every(el =>
+    !["hidden", "clip"].includes(getComputedStyle(el).overflowY))), "Keep vertical scrolling enabled");
+
+  const player = page.locator("#movie_player");
+  const autoHide = hidden => player.evaluate(async (el, hidden) => {
+    el.classList.toggle("ytp-autohide", hidden);
+    const controls = el.querySelector(".ytp-chrome-bottom");
+    await Promise.all(controls.getAnimations().map(animation => animation.finished));
+  }, hidden);
+  const checkFade = async hidden => {
+    await autoHide(hidden);
+    await page.waitForFunction(opacity => {
+      return getComputedStyle(document.querySelector("#masthead-container")).opacity === opacity;
+    }, hidden ? "0" : "1", { timeout: 500 });
+    const [header, controls] = await page.evaluate(() =>
+      ["#masthead-container", ".ytp-chrome-bottom"].map(selector => {
+        const style = getComputedStyle(document.querySelector(selector));
+        return [style.opacity, style.transitionDuration, style.transitionTimingFunction, style.transitionDelay];
+      }));
+    assert.deepEqual(header, controls, "Match the player's opacity and fade timing");
+  };
+
+  // A paused player can leave its controls up beyond the old idle timeout.
+  await player.evaluate(el => el.classList.add("paused-mode"));
   await page.mouse.move(300, 200);
-  await page.waitForFunction(headerVisible, null, { timeout: 750 });
-  await page.waitForFunction(() => getComputedStyle(document.querySelector("#masthead-container")).opacity === "0" &&
-    !!document.elementFromPoint(40, 10).closest("#movie_player"), null, { timeout: 3200 });
+  await page.waitForTimeout(2000);
+  assert(await page.evaluate(headerVisible), "Keep the header up with paused controls");
+  await player.evaluate(el => el.classList.replace("paused-mode", "playing-mode"));
+  await checkFade(true);
+  assert(await page.evaluate(() => !!document.elementFromPoint(40, 10).closest("#movie_player")));
   const picture = await page.locator("video").boundingBox();
-  await page.mouse.move(350, 210);
-  await page.waitForFunction(headerVisible, null, { timeout: 750 });
+  await checkFade(false);
   assert.deepEqual(await page.locator("video").boundingBox(), picture);
   await page.click("#search");
   await page.mouse.move(400, 220);
-  await page.waitForTimeout(2100); // Remain focused past the idle delay and fade.
+  await autoHide(true);
   assert(await page.evaluate(headerVisible), "Search stays usable while typing");
   const menu = page.locator("#masthead-container button");
   await menu.evaluate(button => button.setAttribute("aria-expanded", "true"));
   await page.locator("#search").blur();
-  await page.waitForTimeout(300);
+  await menu.evaluate(button => Promise.all(button.parentElement.getAnimations().map(anim => anim.finished)));
   assert(await page.evaluate(headerVisible), "An open menu keeps the overlay visible");
   await menu.evaluate(button => button.removeAttribute("aria-expanded"));
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#masthead-container")).opacity === "0");
   await page.locator("#search").focus();
   await page.waitForFunction(headerVisible);
   await page.locator("#search").blur();
+  await autoHide(false);
 
   assert(await page.evaluate(() => {
     const controls = document.querySelector(".ytp-size-button");
@@ -82,6 +111,7 @@ async function checkTheatre(page, popup, shorts) {
     return visible;
   }), "Scroll to reach the controls and details below a tall picture");
 
+  await autoHide(true);
   await page.locator(theatre).evaluate(el => el.setAttribute("fullscreen", ""));
   await page.waitForFunction(() => document.querySelector("#movie_player").offsetHeight === innerHeight &&
     document.querySelector("video").offsetWidth === 1128 && document.querySelector("video").offsetLeft === 286);
@@ -90,6 +120,8 @@ async function checkTheatre(page, popup, shorts) {
   await page.waitForSelector(theatre, { state: "detached" });
   await page.waitForFunction(headerVisible);
   assert.deepEqual(await page.locator("video").boundingBox(), regularVideo);
+  assert.equal(await page.evaluate(scrollbar), nativeScrollbar);
+  await autoHide(false);
   await page.setViewportSize(original);
 
   await popup.click("#theatreMode");

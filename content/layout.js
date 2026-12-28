@@ -2,11 +2,52 @@ globalThis.BYT.layout = (() => {
   let settings;
   const gridSelector = "ytd-rich-grid-renderer";
   const videoSelector = "#movie_player video.html5-main-video";
+  const barSelector = ":is(ytd-watch-flexy, ytd-watch-grid):not([hidden]) #movie_player .ytp-chrome-bottom";
   const filterSelector = [
     "yt-chip-cloud-chip-renderer", "chip-shape:not(yt-chip-cloud-chip-renderer *)",
     "ytd-search-filter-renderer", "yt-tab-shape", "tp-yt-paper-tab"
   ].join(", ");
-  const targets = [gridSelector, filterSelector, videoSelector, "ytd-guide-renderer"].join(", ");
+  const targets = [gridSelector, filterSelector, videoSelector, barSelector, "ytd-guide-renderer"].join(", ");
+
+  // YouTube owns the idle timeout, including exceptions for pause and seeking.
+  // Read the outgoing and incoming opacity transitions independently.
+  const root = document.documentElement;
+  let controlBar;
+  let player;
+  function syncHeader() {
+    const hidden = player.classList.contains("ytp-autohide");
+    const property = hidden ? "--byt-fade-out" : "--byt-fade-in";
+    const style = getComputedStyle(controlBar);
+    if (style.transitionProperty === "opacity" || style.transitionProperty === "all") {
+      root.style.setProperty(property, [style.transitionDuration, style.transitionTimingFunction, style.transitionDelay].join(" "));
+    }
+    root.toggleAttribute("data-byt-controls-hidden", hidden);
+  }
+
+  const playerState = new MutationObserver(syncHeader);
+  // Restore the header when scrolling past the video into the comments.
+  const playerView = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.target === player) root.toggleAttribute("data-byt-over-player", entry.isIntersecting);
+    }
+  }, { rootMargin: "-56px 0px 0px" });
+
+  function bindControls(bar) {
+    if (location.pathname !== "/watch") bar = null;
+    if (bar === controlBar) return;
+    playerState.disconnect();
+    playerView.disconnect();
+    controlBar = bar;
+    player = bar?.closest("#movie_player");
+    root.removeAttribute("data-byt-controls-hidden");
+    root.removeAttribute("data-byt-over-player");
+    root.style.removeProperty("--byt-fade-in");
+    root.style.removeProperty("--byt-fade-out");
+    if (!player) return;
+    playerState.observe(player, { attributeFilter: ["class"] });
+    playerView.observe(player);
+    syncHeader();
+  }
 
   // Match the theatre wrapper to the actual picture. YouTube can move an
   // already playing video into the page or change its dimensions in place.
@@ -176,6 +217,7 @@ globalThis.BYT.layout = (() => {
   function added(element) {
     if (element.matches(gridSelector)) configureGrid(element);
     else if (element.matches(videoSelector)) syncVideoRatio(element);
+    else if (element.matches(barSelector)) bindControls(element);
     else if (element.matches("ytd-guide-renderer")) bindGuide(element);
     else if (settings.hideShorts || settings.hidePlayables) markFilter(element);
   }
@@ -184,6 +226,7 @@ globalThis.BYT.layout = (() => {
   // branches for whole grids, players, filters and guide replacements.
   const additions = new MutationObserver(records => {
     if (guide && !guide.isConnected) bindGuide(null);
+    if (controlBar && !controlBar.isConnected) bindControls(null);
     for (const { target, addedNodes } of records) {
       if ((settings.hideShorts || settings.hidePlayables) && target.nodeType === Node.ELEMENT_NODE) {
         const filter = target.closest(filterSelector);
@@ -205,6 +248,7 @@ globalThis.BYT.layout = (() => {
     gridSizes.disconnect();
     document.querySelectorAll(gridSelector).forEach(configureGrid);
     document.querySelectorAll(videoSelector).forEach(syncVideoRatio);
+    bindControls(document.querySelector(barSelector));
     if (settings.hideShorts || settings.hidePlayables) document.querySelectorAll(filterSelector).forEach(markFilter);
     bindGuide(document.querySelector("ytd-guide-renderer"));
     additions.observe(document.documentElement, { childList: true, subtree: true });

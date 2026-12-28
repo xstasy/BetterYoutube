@@ -38,6 +38,13 @@
   }
   ytd-watch-flexy[theater] :is(#player-full-bleed-container, #movie_player) { width: 100%; height: 100% }
   ytd-watch-flexy[fullscreen] #full-bleed-container { height: 100vh; max-height: none }
+  .ytp-chrome-bottom {
+    position: absolute; inset: auto 0 0; height: 44px;
+    opacity: 1; transition: opacity 120ms linear 20ms;
+  }
+  .ytp-autohide .ytp-chrome-bottom {
+    opacity: 0; pointer-events: none; transition: opacity 250ms ease-out 40ms;
+  }
   .ytp-size-button { position: absolute; bottom: 10px; right: 10px }
   #share-url { width: 480px }
 </style>
@@ -94,7 +101,7 @@
     <div id="player-full-bleed-container">
       <div id="movie_player">
         <div class="html5-video-container"><video class="html5-main-video"></video></div>
-        <button class="ytp-size-button">Theatre mode</button>
+        <div class="ytp-chrome-bottom"><button class="ytp-size-button">Theatre mode</button></div>
       </div>
     </div>
   </div>
