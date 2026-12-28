@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; font-family: sans-serif; }
+  ytd-rich-grid-renderer, #contents, #guide-content, ytd-guide-renderer, #sections,
+  ytd-guide-section-renderer, ytd-guide-collapsible-entry-renderer, ytd-guide-entry-renderer,
+  ytd-reel-video-renderer, ytd-rich-item-renderer, ytd-rich-section-renderer { display: block }
+  #guide-content { height: 390px; overflow: auto; width: 250px }
+  ytd-guide-entry-renderer, #guide-content button { height: 40px }
+  ytd-rich-grid-renderer { width: 3100px; --ytd-rich-grid-items-per-row: 4 }
+  ytd-rich-item-renderer { height: 30px }
+  #movie_player { position: relative; width: 400px; height: 170px; }
+  #share-url { width: 480px }
+</style>
+<div id="guide-content">
+  <ytd-guide-renderer>
+    <div id="sections">
+      <ytd-guide-section-renderer>
+        <ytd-guide-entry-renderer id="shortcut"><a href="/shorts">Shorts</a></ytd-guide-entry-renderer>
+        <ytd-guide-entry-renderer id="games-link"><a href="/playables">Playables</a></ytd-guide-entry-renderer>
+        <button id="wrong">Show more</button>
+      </ytd-guide-section-renderer>
+      <ytd-guide-section-renderer>
+        <ytd-guide-entry-renderer><a href="/feed/subscriptions">Subscriptions</a></ytd-guide-entry-renderer>
+        <ytd-guide-entry-renderer><a href="/@channel">Channel</a></ytd-guide-entry-renderer>
+        <ytd-guide-collapsible-entry-renderer>
+          <button id="expander-item">Show more</button>
+          <div hidden id="expanded">All subscriptions</div>
+          <button hidden id="collapser-item">Show less</button>
+        </ytd-guide-collapsible-entry-renderer>
+      </ytd-guide-section-renderer>
+    </div>
+  </ytd-guide-renderer>
+</div>
+<ytd-browse page-subtype="home">
+  <ytd-rich-grid-renderer><div id="contents">
+    <ytd-rich-section-renderer id="shelf"><ytd-rich-shelf-renderer is-shorts>Shorts</ytd-rich-shelf-renderer></ytd-rich-section-renderer>
+    <ytd-rich-section-renderer id="games-shelf">
+      <ytd-rich-shelf-renderer>
+        <h2><a href="/playables">YouTube Playables</a></h2>
+        <ytd-rich-item-renderer is-mini-game-card-shelf>
+          <ytd-mini-game-card-view-model><mini-game-card-view-model><a href="/playables/abc">Play</a></mini-game-card-view-model></ytd-mini-game-card-view-model>
+        </ytd-rich-item-renderer>
+        <button>Show more</button>
+      </ytd-rich-shelf-renderer>
+    </ytd-rich-section-renderer>
+    <ytd-rich-item-renderer id="short"><a href="/shorts/abcdefghijk">Short video</a></ytd-rich-item-renderer>
+  </div></ytd-rich-grid-renderer>
+</ytd-browse>
+<div role="tab" tab-title="Shorts" id="shorts-tab">Shorts</div>
+<yt-chip-cloud-chip-renderer id="games-filter">Playables</yt-chip-cloud-chip-renderer>
+<ytd-shelf-renderer id="mixed-shelf">
+  <ytd-game-card-renderer id="gaming"><a href="/gaming">Gaming</a></ytd-game-card-renderer>
+  <ytd-rich-item-renderer id="game-card"><a href="/playables/demo">Play</a></ytd-rich-item-renderer>
+  <ytd-rich-item-renderer id="gaming-video"><a href="/watch?v=abcdefghijk">YouTube Playables</a></ytd-rich-item-renderer>
+</ytd-shelf-renderer>
+<ytd-video-renderer id="regular"><a href="/watch?v=abcdefghijk">Regular result</a><div id="description-text"><a href="/shorts/abcdefghijk">Mention</a></div></ytd-video-renderer>
+<ytd-shorts><ytd-reel-video-renderer id="direct">Direct player</ytd-reel-video-renderer></ytd-shorts>
+<ytd-watch-flexy video-id="abcdefghijk">
+  <div id="movie_player"><video class="html5-main-video"></video></div>
+  <div id="above-the-fold"><div id="actions"><dislike-button-view-model><button aria-label="Dislike">Dislike</button></dislike-button-view-model></div></div>
+</ytd-watch-flexy>
+<script>
+  const more = document.getElementById("expander-item");
+  const less = document.getElementById("collapser-item");
+  const expanded = document.getElementById("expanded");
+  if (location.search.includes("shortGuide")) document.querySelector("#guide-content").style.height = "145px";
+  document.querySelector("#wrong").onclick = () => document.body.dataset.wrong = "true";
+  more.onclick = () => {
+    expanded.hidden = less.hidden = false;
+    more.hidden = true;
+    expanded.style.height = "1100px";
+  };
+  less.onclick = () => {
+    expanded.hidden = less.hidden = true;
+    more.hidden = false;
+  };
+
+  const grid = document.querySelector("#contents");
+  for (let i=0; i<24; i++) {
+    const card = document.createElement("ytd-rich-item-renderer");
+    card.innerHTML = '<a href="/watch?v=abcdefghijk">Video ' + i + '</a>';
+    grid.append(card);
+  }
+</script>
