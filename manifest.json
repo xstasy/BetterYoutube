@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BetterYouTube",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Customize YouTube’s grid and sidebar, hide Shorts and Playables, clean shared links, skip sponsors and see estimated dislikes.",
   "minimum_chrome_version": "120",
   "icons": {
@@ -34,6 +34,7 @@
       "js": [
         "settings.js",
         "content/layout.js",
+        "content/theatre.js",
         "content/sharing.js",
         "content/community.js",
         "content/main.js"

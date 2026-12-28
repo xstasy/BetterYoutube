@@ -4,6 +4,7 @@
     settings = next;
     BYT.sharing.update(settings.cleanLinks);
     BYT.layout.update(settings);
+    BYT.theatre.update(settings.theatreMode);
     BYT.community.update(settings);
   }
 

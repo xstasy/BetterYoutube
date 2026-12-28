@@ -6,7 +6,7 @@ Four thumbnails across a 4K monitor felt a bit silly.
 
 Pick 3–12 videos per row. The grid adjusts when you resize the window, and your subscriptions fill the empty space in the sidebar.
 
-You can also hide Shorts and Playables, clean up share links, and turn on SponsorBlock or Return YouTube Dislike.
+Open videos in theatre mode, hide Shorts and Playables, or clean up share links. SponsorBlock and Return YouTube Dislike are optional.
 
 ### Install
 

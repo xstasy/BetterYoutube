@@ -116,3 +116,11 @@ ytd-rich-grid-renderer[data-byt-grid] > #contents > :is(ytd-rich-grid-row, ytd-r
 ytd-rich-grid-renderer[data-byt-grid] > #contents > :not(ytd-rich-item-renderer) {
   grid-column: 1 / -1 !important;
 }
+
+/* Keep YouTube's aspect-ratio height. Only remove the minimum and the
+   extra space reserved for the title and actions below the wide player. */
+:is(ytd-watch-flexy, ytd-watch-grid)[theater]:not([hidden], [fullscreen], :fullscreen)
+  :is(#full-bleed-container, #player-theater-container) {
+  min-height: 0 !important;
+  max-height: calc(100dvh - var(--ytd-masthead-height-accounting-for-hidden, var(--ytd-watch-flexy-masthead-height, 56px))) !important;
+}

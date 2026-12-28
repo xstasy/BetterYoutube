@@ -5,6 +5,7 @@ globalThis.BYT = (() => {
     hideShorts: true,
     hidePlayables: true,
     maxColumns: 6,
+    theatreMode: false,
     cleanLinks: true,
     sponsorBlock: false,
     returnDislikes: false,

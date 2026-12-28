@@ -6,6 +6,63 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const youtube = "https://www.youtube.com";
 
+function nextVideo(page) {
+  return page.evaluate(() => {
+    history.pushState({}, "", "/watch?v=lmnopqrstuv");
+    document.querySelector("ytd-watch-flexy").setAttribute("video-id", "lmnopqrstuv");
+    document.dispatchEvent(new Event("yt-navigate-finish"));
+  });
+}
+
+async function checkTheatre(page, popup, shorts) {
+  const theatre = "ytd-watch-flexy[theater]";
+  const original = page.viewportSize();
+  await page.goto(youtube + "/watch?v=abcdefghijk");
+  await page.waitForSelector("html[data-byt-hide-shorts]");
+  assert.equal(await page.locator(theatre).count(), 0);
+
+  // Manual theatre gets the same sizing, even with automatic entry off.
+  await page.click(".ytp-size-button");
+  for (const [width, height, ratio] of [[1280, 640, 9/16], [1280, 420, 9/16], [1280, 920, 9/16], [960, 920, 3/4]]) {
+    await page.locator(theatre).evaluate((el, ratio) => {
+      el.style.setProperty("--ytd-watch-flexy-height-ratio", ratio);
+      el.style.setProperty("--ytd-watch-flexy-width-ratio", 1);
+    }, ratio);
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(ratio => {
+      const player = document.querySelector("#movie_player").getBoundingClientRect();
+      const details = document.querySelector("#above-the-fold").getBoundingClientRect();
+      const bottom = Math.min(innerHeight, 56 + innerWidth * ratio);
+      return player.top === 56 && Math.abs(player.bottom - bottom) < 1 &&
+        details.height > 0 && Math.abs(details.top - bottom) < 1;
+    }, ratio);
+  }
+  await page.locator(theatre).evaluate(el => el.setAttribute("fullscreen", ""));
+  await page.waitForFunction(() => document.querySelector("#movie_player").offsetHeight === innerHeight);
+  await page.locator(theatre).evaluate(el => el.removeAttribute("fullscreen"));
+  await page.click(".ytp-size-button");
+  await page.setViewportSize(original);
+
+  await popup.click("#theatreMode");
+  await page.waitForSelector(theatre);
+  await page.click(".ytp-size-button");
+  await page.evaluate(() => document.dispatchEvent(new Event("yt-navigate-finish")));
+  await popup.reload();
+  await popup.waitForSelector("#settings:enabled");
+  assert(await popup.isChecked("#theatreMode"));
+  assert.equal(await shorts.locator(theatre).count(), 0);
+  assert.equal(await page.locator(theatre).count(), 0, "Keep manual exit for this video");
+  // During in-page navigation the new controls may arrive after the URL.
+  await page.locator(".ytp-size-button").evaluate(button => button.disabled = true);
+  await nextVideo(page);
+  assert.equal(await page.locator(theatre).count(), 0);
+  await page.locator(".ytp-size-button").evaluate(button => button.disabled = false);
+  await page.waitForSelector(theatre);
+  await popup.click("#theatreMode");
+  await page.waitForSelector(theatre, { state: "detached" });
+  console.log("✓ Theatre sizing, fullscreen, toggle, manual exit and next video");
+}
+
 async function exercise(context) {
   const errors = [];
   const unexpectedRequests = [];
@@ -26,7 +83,7 @@ async function exercise(context) {
   await popup.waitForSelector("#settings:enabled");
   assert.deepEqual(await popup.evaluate(() => BYT.readSettings()), {
     expandSubscriptions: true, hideShorts: true, hidePlayables: true, cleanLinks: true, maxColumns: 6,
-    sponsorBlock: false, returnDislikes: false
+    theatreMode: false, sponsorBlock: false, returnDislikes: false
   });
   assert.equal(await popup.locator("input:checked").count(), 4);
   assert.equal(await popup.inputValue("#maxColumns"), "6");
@@ -170,6 +227,8 @@ async function exercise(context) {
   await linkIs(withoutQuery);
   console.log("✓ Clean Share field and Copy action, timestamps, playlists, original encoding and toggle off");
 
+  await checkTheatre(page, popup, small);
+
   // Stub only external boundaries in the throwaway test profile. Messages,
   // isolated-world scripts, storage, DOM updates and worker code are real.
   await worker.evaluate(() => {
@@ -236,11 +295,7 @@ async function exercise(context) {
   assert.match(requests[0].url, /votes\?videoId=abcdefghijk/);
   assert.match(requests[1].url, /skipSegments\/[a-f0-9]{4}\?/);
   assert(!requests[1].url.includes("abcdefghijk"));
-  await page.evaluate(() => {
-    history.pushState({}, "", "/watch?v=lmnopqrstuv");
-    document.querySelector("ytd-watch-flexy").setAttribute("video-id", "lmnopqrstuv");
-    document.dispatchEvent(new Event("yt-navigate-finish"));
-  });
+  await nextVideo(page);
   await page.waitForSelector("#byt-dislikes", { state: "detached" });
   await worker.evaluate(async () => {
     for (let i = 0; i < 50 && self.requests.length < 4; i++) {
